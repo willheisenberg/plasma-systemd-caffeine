@@ -5,9 +5,11 @@ PIDFILE="$RUNTIME_DIR/caffeine-inhibit.pid"
 LISTENER_PIDFILE="$RUNTIME_DIR/caffeine-listener.pid"
 PAUSED_STATE="$RUNTIME_DIR/caffeine-paused.state"
 LOCK_PIDFILE="$RUNTIME_DIR/caffeine-lock-inhibit.pid"
+LID_PIDFILE="$RUNTIME_DIR/caffeine-lid-inhibit.pid"
 MANUAL_STATE="$RUNTIME_DIR/caffeine-manual.state"
 OVERRIDE_STATE="$RUNTIME_DIR/caffeine-override.state"
 APPS_CONFIG="$HOME/.config/caffeine-apps.list"
+KEEP_AWAKE_ON_LID="$HOME/.config/caffeine-keep-awake-on-lid"
 
 # 1. Check if any app in the auto-inhibit list is running
 app_running=false
@@ -58,11 +60,38 @@ if [ -f "$PAUSED_STATE" ]; then
     is_paused=true
 fi
 
-# 6. Maintain background process states dynamically
+# 6. Lid-close protection: hold a sleep inhibit for as long as Caffeine is
+# active, not just from the moment the screen locks. Closing the lid makes
+# PowerDevil request suspend right away and the lock screen only appears
+# as part of that, so an inhibit taken on lock arrives too late.
+lid_inhibit_running=false
+if [ -f "$LID_PIDFILE" ] && kill -0 "$(cat "$LID_PIDFILE" 2>/dev/null)" 2>/dev/null; then
+    lid_inhibit_running=true
+fi
+if [ "$should_be_active" = true ] && [ -f "$KEEP_AWAKE_ON_LID" ]; then
+    if [ "$lid_inhibit_running" = false ]; then
+        systemd-inhibit \
+            --what=sleep \
+            --why="Caffeine: keeping system awake (also when lid is closed)" \
+            --mode=block \
+            sleep infinity &
+        echo $! > "$LID_PIDFILE"
+        lid_inhibit_running=true
+    fi
+else
+    if [ "$lid_inhibit_running" = true ]; then
+        kill "$(cat "$LID_PIDFILE")" >/dev/null 2>&1
+    fi
+    rm -f "$LID_PIDFILE"
+    lid_inhibit_running=false
+fi
+
+# 7. Maintain background process states dynamically
 if [ "$should_be_active" = true ]; then
     if [ "$is_paused" = true ]; then
-        # Locked: still "active" if the lock-time sleep inhibit is held
-        if [ -f "$LOCK_PIDFILE" ] && kill -0 "$(cat "$LOCK_PIDFILE" 2>/dev/null)" 2>/dev/null; then
+        # Locked: still "active" if a sleep inhibit is held
+        if [ "$lid_inhibit_running" = true ] || \
+           { [ -f "$LOCK_PIDFILE" ] && kill -0 "$(cat "$LOCK_PIDFILE" 2>/dev/null)" 2>/dev/null; }; then
             echo "active"
         else
             echo "paused"

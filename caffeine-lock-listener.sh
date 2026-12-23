@@ -5,6 +5,7 @@ PIDFILE="$RUNTIME_DIR/caffeine-inhibit.pid"
 LISTENER_PIDFILE="$RUNTIME_DIR/caffeine-listener.pid"
 PAUSED_STATE="$RUNTIME_DIR/caffeine-paused.state"
 LOCK_PIDFILE="$RUNTIME_DIR/caffeine-lock-inhibit.pid"
+LID_PIDFILE="$RUNTIME_DIR/caffeine-lid-inhibit.pid"
 LOCKFILE="$RUNTIME_DIR/caffeine-lock-listener.lock"
 KEEP_AWAKE_ON_LOCK="$HOME/.config/caffeine-keep-awake-on-lock"
 
@@ -37,7 +38,7 @@ drop_inhibit() {
 # or from a runtime dir wiped while inhibitors kept running.
 reap_orphans() {
     local keep pid cmd
-    keep=" $(cat "$PIDFILE" 2>/dev/null) $(cat "$LOCK_PIDFILE" 2>/dev/null) "
+    keep=" $(cat "$PIDFILE" 2>/dev/null) $(cat "$LOCK_PIDFILE" 2>/dev/null) $(cat "$LID_PIDFILE" 2>/dev/null) "
     for pid in $(pgrep -x -u "$(id -u)" systemd-inhibit 2>/dev/null); do
         case "$keep" in
             *" $pid "*) continue ;;

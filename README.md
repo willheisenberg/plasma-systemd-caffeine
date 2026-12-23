@@ -14,6 +14,7 @@ No Python. No tray hacks. No X11 dependencies. Fully Wayland-native.
 - 🚫 **Manual override** — temporarily force-deactivate Caffeine even when an auto-inhibit app is running by clicking the cup. It resumes auto-inhibition once the app is closed.
 - 🔒 **Lock-screen pause** — automatically pauses inhibit when you lock your screen so monitors can still sleep, resumes on unlock
 - 🌙 **Keep awake while locked (optional)** — let the screens turn off on lock but keep the system from suspending, e.g. for long file transfers
+- 💻 **Keep awake with lid closed (optional)** — closing the lid no longer suspends while Caffeine is active
 - 🎨 **Theme-adaptive icons** — symbolic SVG icons that match your Plasma color scheme (light & dark)
 - 🔔 **Desktop notifications** — get notified when Caffeine activates or deactivates
 - ⚙️ **systemd-native** — uses `systemd-inhibit` directly, no deprecated APIs
@@ -123,6 +124,12 @@ Toggle **"Use bundled Caffeine icons instead of system theme icons"** to choose 
 Toggle **"Keep system awake while screen is locked"** to choose what happens when you lock the screen while Caffeine is active:
 - **Disabled (Default):** The inhibit is paused. Screens turn off and the system may suspend according to your power settings.
 - **Enabled:** The `idle` inhibit is swapped for a `sleep` inhibit until you unlock. Screens may still turn off, but the system will not suspend.
+
+Note: this only takes effect once the screen is locked. Closing the lid makes Plasma request suspend immediately and only locks the screen as part of that, so the lock-time inhibit comes too late. Use the lid option below for that case.
+
+### Lid
+
+Toggle **"Keep system awake (also when lid is closed / locked)"** to hold a `sleep` inhibit for as long as Caffeine is active. Closing the lid then turns the screen off and locks it, but the system does not suspend, so network connections (SSH, remote sessions, downloads) stay up. Mind the heat: don't put the laptop in a bag while this is on.
 
 ---
 

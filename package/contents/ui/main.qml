@@ -62,6 +62,16 @@ PlasmoidItem {
         }
     }
 
+    // Mirror the keep-awake-on-lid-close setting to a flag file, then let the
+    // status script take or drop the sleep inhibit right away
+    function syncLidConfig() {
+        if (plasmoid.configuration.keepAwakeOnLidClose) {
+            executable.exec("touch $HOME/.config/caffeine-keep-awake-on-lid && $HOME/.local/bin/caffeine-status.sh");
+        } else {
+            executable.exec("rm -f $HOME/.config/caffeine-keep-awake-on-lid && $HOME/.local/bin/caffeine-status.sh");
+        }
+    }
+
     // Start a custom duration inhibit
     function startTimer(minutes) {
         timerSecondsRemaining = minutes * 60;
@@ -146,6 +156,18 @@ PlasmoidItem {
                 var enabled = !plasmoid.configuration.keepAwakeOnLock;
                 plasmoid.configuration.keepAwakeOnLock = enabled;
                 keepAwakeAction.checked = enabled;
+            }
+        },
+        PlasmaCore.Action {
+            id: keepAwakeLidAction
+            text: i18n("Keep system awake (also when lid is closed / locked)")
+            icon.name: "computer-laptop"
+            checkable: true
+            checked: plasmoid.configuration.keepAwakeOnLidClose
+            onTriggered: {
+                var enabled = !plasmoid.configuration.keepAwakeOnLidClose;
+                plasmoid.configuration.keepAwakeOnLidClose = enabled;
+                keepAwakeLidAction.checked = enabled;
             }
         }
     ]
@@ -295,11 +317,16 @@ PlasmoidItem {
             // Keep the context menu entry in sync with the settings dialog
             keepAwakeAction.checked = plasmoid.configuration.keepAwakeOnLock;
         }
+        function onKeepAwakeOnLidCloseChanged() {
+            root.syncLidConfig();
+            keepAwakeLidAction.checked = plasmoid.configuration.keepAwakeOnLidClose;
+        }
     }
 
     // Sync app config on startup
     Component.onCompleted: {
         syncAppsConfig();
         syncLockConfig();
+        syncLidConfig();
     }
 }

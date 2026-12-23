@@ -41,6 +41,14 @@ rm -f "$HOME/.local/bin/caffeine-lock-listener.sh"
 # --- Remove config and runtime files ---
 echo "🧹 Cleaning up config and runtime files..."
 rm -f "$HOME/.config/caffeine-apps.list"
+rm -f "$HOME/.config/caffeine-keep-awake-on-lock"
+rm -f "$HOME/.config/caffeine-keep-awake-on-lid"
+for f in caffeine-lock-inhibit.pid caffeine-lid-inhibit.pid; do
+    if [ -f "$RUNTIME_DIR/$f" ]; then
+        kill "$(cat "$RUNTIME_DIR/$f")" >/dev/null 2>&1 || true
+        rm -f "$RUNTIME_DIR/$f"
+    fi
+done
 rm -f "$RUNTIME_DIR/caffeine-inhibit.pid"
 rm -f "$RUNTIME_DIR/caffeine-listener.pid"
 rm -f "$RUNTIME_DIR/caffeine-paused.state"
